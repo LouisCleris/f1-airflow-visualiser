@@ -83,6 +83,7 @@ async function main() {
   html = html.replace(iconTag, iconTag +
     '  <meta name="description" content="F1 Airflow Visualiser by Louis Cleris: an approximate visualisation of the airflow around his own Blender models of a 2026 F1 car and a Dassault Falcon 6X jet. Not a computational fluid dynamics simulation." />\n' +
     '  <meta name="author" content="Louis Cleris" />\n' +
+    '  <meta name="google-site-verification" content="xPedZjI05S1b8lmpWGOTCodVxiTOQN7i9bRymA27kh8" />\n' +
     '  <meta property="og:title" content="F1 Airflow Visualiser by Louis Cleris" />\n' +
     '  <meta property="og:description" content="Approximate airflow around my own Blender models of a 2026 F1 car and a Dassault Falcon 6X, in the browser." />\n' +
     '  <meta property="og:url" content="https://louiscleris.github.io/f1-airflow-visualiser/" />\n' +
