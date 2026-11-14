@@ -81,7 +81,12 @@ async function main() {
   const iconTag = '  <link rel="icon" href="data:," />\n';
   if (!html.includes(iconTag)) throw new Error('build: icon tag not found in src/index.html');
   html = html.replace(iconTag, iconTag +
-    '  <meta name="description" content="An approximate visualisation of the airflow around an F1 car and a Falcon 6X jet. Not a computational fluid dynamics simulation." />\n');
+    '  <meta name="description" content="F1 Airflow Visualiser by Louis Cleris: an approximate visualisation of the airflow around his own Blender models of a 2026 F1 car and a Dassault Falcon 6X jet. Not a computational fluid dynamics simulation." />\n' +
+    '  <meta name="author" content="Louis Cleris" />\n' +
+    '  <meta property="og:title" content="F1 Airflow Visualiser by Louis Cleris" />\n' +
+    '  <meta property="og:description" content="Approximate airflow around my own Blender models of a 2026 F1 car and a Dassault Falcon 6X, in the browser." />\n' +
+    '  <meta property="og:url" content="https://louiscleris.github.io/f1-airflow-visualiser/" />\n' +
+    '  <meta property="og:image" content="https://raw.githubusercontent.com/LouisCleris/f1-airflow-visualiser/main/media/build-video-thumbnail.jpg" />\n');
 
   const marker = '<!-- BUILD_INLINE_SCRIPT: scripts/build.js inserts the bundled <script> here -->';
   if (!html.includes(marker)) throw new Error('build: BUILD_INLINE_SCRIPT marker not found in src/index.html');
