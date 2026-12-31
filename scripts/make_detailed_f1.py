@@ -1,6 +1,7 @@
 import bpy,bmesh
 from mathutils import Matrix
-R='/home/claude/f1-airflow-visualiser/models/'
+import pathlib
+R=str(pathlib.Path(__file__).resolve().parent.parent/'models')+'/'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=R+'F1 model.glb')
 old={o.name:o.matrix_world.copy() for o in bpy.data.objects if o.type=='MESH'}
