@@ -361,7 +361,7 @@ function init() {
 
 // Screens too small for the layout get a notice instead (src/index.html #smallScreen), and the models and data are not
 // downloaded there. A window that grows past the limit starts the app then.
-const SMALL_SCREEN = '(max-width: 760px), (max-height: 500px)';
+const SMALL_SCREEN = '(max-width: 760px), (max-height: 440px)';
 
 function start() {
   const small = window.matchMedia(SMALL_SCREEN);

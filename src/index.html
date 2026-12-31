@@ -87,9 +87,43 @@
     #credit { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
     #credit a { color: var(--text); text-underline-offset: 2px; }
 
+    /* short windows (a laptop with browser bars): the same panels, packed tighter so that nothing covers anything */
+    @media (max-height: 715px), (max-width: 1180px) and (max-height: 820px) {
+      #top { padding: 12px 16px; }
+      #controls { left: 16px; top: 76px; padding: 10px 14px; gap: 8px; }
+      #controls .label { display: none; }
+      #controls .group { gap: 6px; }
+      #controls .flow { gap: 0; }
+      #controls .switch { height: 32px; }
+      #controls .slider { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: center; gap: 10px; height: 30px; }
+      #controls .icon-btn { height: 38px; }
+      #controls .driving button { height: 36px; }
+      #card { right: 16px; top: 76px; max-height: calc(100dvh - 76px - 12px - 10px - 122px); padding: 14px 18px; gap: 10px; }
+      #card h2 { font-size: 22px; }
+      #card p { font-size: 13px; line-height: 1.5; }
+      #bottom { padding: 12px 16px; gap: 10px; }
+      #legend { width: 272px; padding: 10px 14px; gap: 7px; }
+      #legend .barwrap { gap: 7px; }
+      #disclaimer { padding: 9px 12px; font-size: 11.5px; line-height: 1.4; }
+      #credit { margin-top: 6px; padding-top: 6px; }
+    }
+    /* narrow windows: the part buttons take a row of their own above the other two */
+    @media (max-width: 1180px) {
+      #bottom { display: grid; grid-template-columns: auto auto; }
+      #parts { grid-row: 1; grid-column: 1 / -1; justify-self: center; }
+      #disclaimer { justify-self: end; }
+      .hint { display: none; }
+      #card { max-height: calc(100dvh - 76px - 184px); }
+    }
+    /* narrower still: the top bar wraps onto two rows, so the panels start below both */
+    @media (max-width: 940px) {
+      #controls, #card { top: 148px; }
+      #card { max-height: calc(100dvh - 148px - 184px); }
+    }
+
     /* screens too small for this layout: a notice instead of the app (src/main.js does not load it there) */
     #smallScreen { display: none; }
-    @media (max-width: 760px), (max-height: 500px) {
+    @media (max-width: 760px), (max-height: 440px) {
       body > *:not(#smallScreen) { display: none !important; }
       #smallScreen { position: fixed; inset: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
       #smallScreen p { margin: 0; max-width: 320px; font-size: 14px; line-height: 1.6; color: var(--text-2); }
