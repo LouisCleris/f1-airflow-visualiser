@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { createScene } from './scene.js';
 import { loadF1Car } from './car.js';
+import { createCarReflections, polishCar, createContactShadow } from './polish.js';
 import { loadFalcon } from './falcon.js';
 import { createWheelSpinner, createFrontSteer } from './wheels.js';
 import { createParticleField } from './particles/index.js';
@@ -46,6 +47,7 @@ import { SCENE_CONFIGS } from './sceneConfig.js';
 // screen. Flip back to true to restore the wake. Not a permanent feature --
 // remove this flag once streamline deflection has been reviewed.
 const WAKE_PARTICLES_ENABLED = true;
+const F1_GLOW = 0.2; // how strongly the fastest air glows round the car (particles/streamlineRenderer.js haloAlpha)
 
 // Phase 6: two scenes. A "world" is everything one scene needs -- its model, flow, component index, camera rig and the
 // settings the interface drives -- built once, kept, and shown or hidden. The F1 is built first; the Falcon 6X is built
@@ -55,7 +57,7 @@ function init() {
   const statusEl = document.getElementById('status');
   if (!canvas) return;
 
-  const { scene, camera, renderer, controls, road, resize, setEnvironment, followCamera, setDeckDrift } = createScene(canvas);
+  const { scene, camera, renderer, controls, road, resize, setEnvironment, followCamera, setDeckDrift, refreshShadows, tickShadows } = createScene(canvas);
   const componentsPromise = fetchComponents();
 
   let simSpeed = 1;
@@ -120,6 +122,9 @@ function init() {
     holder.name = 'F1 scene';
     holder.add(root);
     scene.add(holder);
+    polishCar(root, createCarReflections(renderer));
+    root.updateMatrixWorld(true);
+    holder.add(createContactShadow(renderer, scene, root));
     const updateWheelSpin = createWheelSpinner(wheels, THREE, PARTICLE_CONFIG.flowSpeed);
     const setSteer = createFrontSteer(wheels, THREE);
 
@@ -132,7 +137,7 @@ function init() {
       holder.add(particles.object3D, cornerParticles.object3D);
     }
 
-    const streamlines = rakesConfig && sdf ? createStreamlineField(root, sdf, rakesConfig, {}, {}, bakedPaths) : null;
+    const streamlines = rakesConfig && sdf ? createStreamlineField(root, sdf, rakesConfig, {}, { haloAlpha: F1_GLOW }, bakedPaths) : null;
     if (streamlines) holder.add(streamlines.object3D);
     const flowDomain = computeFlowDomain(root, PARTICLE_CONFIG);
     const cornerRakes = rakesConfig ? corneringRakes(rakesConfig, flowDomain) : null;
@@ -147,7 +152,7 @@ function init() {
     // in the corner the road under each tyre moves in proportion to its distance from the centre
     const carRadius = Math.hypot(cornerLayout.car[0] - cornerLayout.centre[0], cornerLayout.car[2] - cornerLayout.centre[2]);
     const cornerSpeedFactor = (x, z) => Math.hypot(x - cornerLayout.centre[0], z - cornerLayout.centre[2]) / carRadius;
-    const cornerStreamlines = cornerRakes && sdf ? createStreamlineField(root, sdf, cornerRakes, {}, {}, bakedCornerPaths) : null;
+    const cornerStreamlines = cornerRakes && sdf ? createStreamlineField(root, sdf, cornerRakes, {}, { haloAlpha: F1_GLOW }, bakedCornerPaths) : null;
     if (cornerStreamlines) { cornerStreamlines.object3D.visible = false; holder.add(cornerStreamlines.object3D); }
     const flows = {
       straight: { streamlines, particles },
@@ -203,6 +208,7 @@ function init() {
         driving = mode === 'cornering' ? 'cornering' : 'straight';
         showActive();
         setSteer(driving === 'cornering' ? CORNERING_CONFIG.steerDeg : 0);
+        refreshShadows();
         road.userData.setLayout(driving, cornerLayout);
       },
       ui: SCENE_UI.f1,
@@ -347,6 +353,7 @@ function init() {
       controls.update();
     }
     followCamera();
+    tickShadows();
     renderer.render(scene, camera);
   }
   animate();

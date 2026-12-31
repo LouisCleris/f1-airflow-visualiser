@@ -29,50 +29,15 @@
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export const F1_MODEL_PATH = 'models/F1 model.glb';
-
-// Components confirmed (by bounding-box inspection of the untouched GLB)
-// to be modelled on only the right-hand half of the car. Reconstructed at
-// runtime as a mirrored duplicate -- see file header. Trailing spaces in a
-// few names are exactly as authored in the GLB; kept verbatim so lookups
-// by mesh.name keep working in later phases.
-const RIGHT_ONLY_COMPONENTS = new Set([
-  'Rear Wing main part',
-  'Rear Wing side plate',
-  'Rear wing DRS ',
-  'Rear Wing Holder',
-  'Rear wing DRS .001',
-  'DRS Holder',
-  'DRS Mechanism',
-  'Front wing side plates ',
-  'Front Wing Bottom',
-  'Front Wing middle',
-  'Front wing Top',
-  'Front wing Connecting pieces ',
-  'Front Wing Mount',
-  'Main body',
-  'Floor',
-  'Rear LED',
-  'Top Intake Details',
-  'Mirrors',
-  'Inside Seat',
-  'Glass',
-  'Front Flap Details',
-  'Front Wheelover',
-  'Front Tire',
-  'Front Inside Cover',
-  'Rear Wheelover',
-  'Rear Tire',
-  'Rear Inside Cover',
-  'Front Arms ',
-  'Front Rods',
-  'Back Arms',
-  'Rear Rods',
-]);
+// The file shown is `models/F1 model detailed.glb`: the author's own car with his mirror and smoothing modifiers already
+// applied in Blender, exported with the same part names and the same node transforms as the source file above (which
+// stays in the repository untouched, and is what the airflow data was baked from). Only its wheels are still one-sided,
+// so that each one can spin and steer on its own; they are mirrored below exactly as described.
+export const F1_MODEL_PATH = 'models/F1 model detailed.glb';
 
 // Wheel-corner parts that physically rotate with the wheel/hub (tire, rim
 // cover, inner brake-duct cover). Suspension links (arms/rods) are
-// geometrically mirrored like any other right-only part above, but are
+// already on both sides in the file, and are
 // deliberately NOT in this set: on the real car they don't complete full
 // rotations, only pivot slightly with suspension travel, which is out of
 // scope for this phase. See wheels.js.
@@ -162,7 +127,7 @@ export async function loadF1Car(opts = {}) {
 
   function registerComponent(obj) {
     // Use the exact, unsanitized authored name (see NON_COMPONENT_WRAPPER_
-    // NAMES comment above) so this matches RIGHT_ONLY_COMPONENTS,
+    // NAMES comment above) so this matches
     // WHEEL_SPIN_COMPONENTS, and tests/fixtures/expected-components.json.
     const name = obj.userData && obj.userData.name;
     if (!components.has(name)) components.set(name, []);
@@ -182,7 +147,7 @@ export async function loadF1Car(opts = {}) {
 
   const mirrors = [];
   for (const node of originalComponentNodes) {
-    if (RIGHT_ONLY_COMPONENTS.has(node.userData.name)) {
+    if (WHEEL_SPIN_COMPONENTS.has(node.userData.name)) {
       mirrors.push(mirrorAcrossCentreline(node));
     }
   }

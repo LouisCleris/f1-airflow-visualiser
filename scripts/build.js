@@ -20,7 +20,7 @@ const DIST = join(ROOT, 'dist');
 
 // What the page fetches at run time. The Falcon 6X scene's data lives in data/falcon/ (loaded the first time the
 // scene is opened).
-const DIST_MODELS = ['F1 model.glb', 'Falcon 6X.glb'];
+const DIST_MODELS = ['F1 model detailed.glb', 'Falcon 6X.glb'];
 const DIST_DATA = [
   'components.json', 'rakes.json', 'occupancy_grid.json', 'occupancy_grid.bin', 'sdf.json', 'sdf.bin', 'sdf_floor.json', 'sdf_floor.bin',
   'streamlines_full.json', 'streamlines_full.bin',

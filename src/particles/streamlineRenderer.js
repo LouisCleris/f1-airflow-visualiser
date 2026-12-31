@@ -74,6 +74,9 @@ export const STREAMLINE_RENDER_CONFIG = {
   // the author asked for the fade to scale with each line's own length instead
   // of a fixed step count, since upstreamRunCarLengths (streamlines.js) now
   // gives lines varying point counts depending on local flow speed
+  fadeOutFraction: 0.12, // the same at its downstream end, so no line stops with a hard tip
+  haloWidth: 6, // a soft glow round the fastest air: this many times the line's width...
+  haloAlpha: 0, // ...and this strong at most. Only speeding-up (warm) air glows. 0 = off (the Falcon)
   freestreamSpeed: 5.5, // speed that maps to the neutral colour; streamlineField.js passes PARTICLE_CONFIG.flowSpeed
   neutralColor: [0x9a / 255, 0xa3 / 255, 0xb2 / 255], // freestream, #9AA3B2 -- a cool mid-grey so undisturbed lines sit back
   coolColor: [0x4c / 255, 0x7d / 255, 0xff / 255], // slower than freestream, #4C7DFF
@@ -320,7 +323,7 @@ export function createStreamlineRenderer(paths, overrides = {}) {
   for (const sp of smoothed.values()) for (let i = 0; i < sp.length; i++) (sp[i] < fs ? below : above).push(sp[i]);
   const slowRef = Math.min(fs - 1e-6, percentile(below, cfg.speedPercentiles[0]));
   const fastRef = Math.max(fs + 1e-6, percentile(above, cfg.speedPercentiles[1]));
-  const { fadeInFraction } = cfg;
+  const { fadeInFraction, fadeOutFraction } = cfg;
 
   let vi = 0;
   let ii = 0;
@@ -334,6 +337,7 @@ export function createStreamlineRenderer(paths, overrides = {}) {
     if (n < 2) continue;
     const base = vi;
     const fadeInSteps = Math.max(1, Math.round(n * fadeInFraction)); // this line's own share, not a fixed count
+    const fadeOutSteps = Math.max(1, Math.round(n * fadeOutFraction));
 
     // Speed -> colour parameter t in [-1, 1], smoothed along the line so colour changes gradually.
     const arc = arcs.get(path);
@@ -356,7 +360,7 @@ export function createStreamlineRenderer(paths, overrides = {}) {
 
       const [r, g, b] = ramp(tLine[i]); // hue comes from speed relative to freestream alone
       const fadeIn = Math.min(1, i / fadeInSteps);
-      const coh = path.coherence[i];
+      const coh = path.coherence[i] * Math.min(1, (n - 1 - i) / fadeOutSteps);
       const effect = Math.pow(Math.min(1, Math.abs(tLine[i])), cfg.colorCurve); // 0 undisturbed .. 1 strongest slowing/speeding-up
       let alpha = fadeIn * coh * (cfg.alphaUndisturbed + (cfg.alphaMax - cfg.alphaUndisturbed) * effect);
       let envelope = 1;
@@ -443,6 +447,35 @@ export function createStreamlineRenderer(paths, overrides = {}) {
   const object3D = new THREE.Mesh(geometry, material);
   object3D.name = 'Streamlines';
   object3D.frustumCulled = false;
+
+  // The glow: the same lines drawn wider and fainter, fading out from their middle, and only where the air speeds up.
+  let halo = null;
+  if (cfg.haloAlpha > 0) {
+    const haloUniforms = { ...uniforms, halfWidthPx: { value: 1 }, haloAlpha: { value: cfg.haloAlpha } };
+    halo = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+      uniforms: haloUniforms,
+      vertexShader: vertexShader
+        .replace('varying vec4 vColor;', 'varying vec4 vColor;\n  varying float vSide;')
+        .replace('void main() {', 'void main() {\n    vSide = side;'),
+      fragmentShader: `
+  varying vec4 vColor;
+  varying float vSide;
+  uniform float haloAlpha;
+  void main() {
+    float warm = smoothstep(0.05, 0.45, vColor.r - vColor.b);
+    float across = 1.0 - abs(vSide);
+    gl_FragColor = vec4(vColor.rgb, vColor.a * warm * across * across * haloAlpha);
+    #include <colorspace_fragment>
+  }
+`,
+      transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+    }));
+    halo.name = 'Streamline Glow';
+    halo.frustumCulled = false;
+    halo.raycast = () => {};
+    halo.onBeforeRender = (renderer) => { haloUniforms.halfWidthPx.value = (cfg.lineWidthPx * cfg.haloWidth * renderer.getPixelRatio()) / 2; };
+    object3D.add(halo);
+  }
 
   // Keep the screen-space width constant at any resolution / pixel ratio.
   const size = new THREE.Vector2();

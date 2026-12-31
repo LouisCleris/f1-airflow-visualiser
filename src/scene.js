@@ -33,6 +33,12 @@ export function createScene(canvas) {
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Nothing that casts a shadow moves, apart from the wheels turning on the spot and the front pair steering, so the
+  // shadow is redrawn only when asked (refreshShadows) instead of on every frame.
+  // (It is redrawn on every frame until the first model is in place.)
+  let shadowFrames = Infinity;
+  const refreshShadows = () => { shadowFrames = 3; };
+  const tickShadows = () => { renderer.shadowMap.autoUpdate = shadowFrames > 0; shadowFrames--; };
 
   const f1Lights = addLights(scene);
   const road = createTrack();
@@ -76,6 +82,7 @@ export function createScene(canvas) {
     scene.background = falcon ? new THREE.Color(0x1b3561) : f1Env.background;
     scene.fog = falcon ? null : f1Env.fog;
     scene.environment = falcon ? skyEnvironment : f1Env.environment;
+    refreshShadows();
     controls.maxPolarAngle = falcon ? Math.PI : f1Env.maxPolarAngle; // open sky: orbit freely, including from below
   }
   /** Keeps the sky domes centred on the camera, so they never get nearer or farther. */
@@ -98,7 +105,7 @@ export function createScene(canvas) {
     if (sky) sky.userData.setDeckDrift(x, z);
   }
 
-  return { scene, camera, renderer, controls, road, resize, setEnvironment, followCamera, setDeckDrift };
+  return { scene, camera, renderer, controls, road, resize, setEnvironment, followCamera, setDeckDrift, refreshShadows, tickShadows };
 }
 
 function addLights(scene) {
